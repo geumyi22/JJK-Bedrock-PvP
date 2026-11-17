@@ -1,0 +1,44 @@
+name: "🐛 버그 제보"
+description: "재현 가능한 오류·기능 회귀를 기록합니다."
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: input
+    id: version
+    attributes:
+      label: 팩 버전
+      placeholder: "예: 0.3.2 TEST"
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: 기기·Bedrock 버전
+      placeholder: "예: Android / Bedrock 1.xx.xx"
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 재현 절차
+      description: "월드·팩 설정, 수행한 동작, 실제 오류를 순서대로 작성"
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 기대 동작 / 실제 동작
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: 스크린샷·로그·데이터 손실 위험
+      description: "비밀번호·계정 정보·민감한 로그는 절대 첨부하지 마세요."
+  - type: checkboxes
+    id: safety
+    attributes:
+      label: 확인
+      options:
+        - label: 원본 월드를 백업하거나 변경 범위를 점검했습니다.
+          required: false

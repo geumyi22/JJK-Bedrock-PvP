@@ -1,0 +1,58 @@
+name: Repository and source checks
+
+on:
+  push:
+    branches: [main, "setup/**", "feature/**", "fix/**", "docs/**"]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  repository:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Verify documentation and source structure
+        run: python tools/check_repo.py
+      - name: Compile Python tools
+        run: python -m compileall -q tools
+
+  source-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Check source availability
+        id: source
+        shell: bash
+        run: |
+          if [[ -f package.json && -d behavior_pack/scripts && -d tests ]]; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::Game source has not yet been imported. Source tests are SKIPPED (not passed)."
+            echo "present=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Parse behavior script modules
+        if: steps.source.outputs.present == 'true'
+        shell: bash
+        run: |
+          while IFS= read -r -d '' file; do
+            node --check "$file"
+          done < <(find behavior_pack/scripts -type f -name '*.js' -print0)
+      - name: Run Node model and mock tests
+        if: steps.source.outputs.present == 'true'
+        run: npm test
