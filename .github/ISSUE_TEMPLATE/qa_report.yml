@@ -1,0 +1,36 @@
+name: "🧪 QA 기록"
+description: "실제 기기 또는 자동 검증 결과를 구분하여 남깁니다."
+title: "[QA] "
+labels: ["documentation"]
+body:
+  - type: input
+    id: build
+    attributes:
+      label: 테스트 대상·빌드 SHA/버전
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: 환경(PC/모바일/콘솔, Bedrock 버전)
+    validations:
+      required: true
+  - type: dropdown
+    id: method
+    attributes:
+      label: 수행 유형
+      options:
+        - 실제 Minecraft 실행
+        - 실기기 멀티플레이
+        - 정적/모의 테스트
+        - 모델/패키지 파일 검사
+  - type: textarea
+    id: checklist
+    attributes:
+      label: 실행 절차·결과·증거
+    validations:
+      required: true
+  - type: textarea
+    id: failures
+    attributes:
+      label: 실패/미검증 항목·롤백

@@ -1,0 +1,17 @@
+* text=auto
+*.js text eol=lf
+*.json text eol=lf
+*.md text eol=lf
+*.mcfunction text eol=lf
+*.py text eol=lf
+*.bbmodel text eol=lf linguist-language=JSON
+*.geo.json text eol=lf linguist-language=JSON
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.ogg binary
+*.glb binary
+*.obj text eol=lf
+*.mcworld binary
+*.mcaddon binary
+*.mcpack binary

@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: 프로젝트 현재 상태 및 개발 규칙
+    url: https://github.com/geumyi22/JJK-Bedrock-PvP/blob/main/docs/PROJECT_STATUS.md
+    about: 문제를 만들기 전 현재 TEST 범위·미검증 항목을 확인하세요.
