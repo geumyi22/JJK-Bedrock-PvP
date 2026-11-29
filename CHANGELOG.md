@@ -2,7 +2,12 @@
 
 모든 날짜는 Asia/Seoul 기준입니다. **아래는 기존 테스트 작업의 이력이지 GitHub Release 게시 기록이 아닙니다.**
 
-## Unreleased — repository foundation (2026-11-18)
+## Unreleased — repository audit (2026-11-29)
+- 기존 0.3.2 원본 ZIP과 122/124개 검사 재검증. 104개 선별 가져오기 및 소스 전용 TEST 패키징 도구 검증.
+- 소스 미등록 시 CI source-tests job을 SKIP하고 부분 등록을 구조 오류로 처리.
+- 실제 원격 소스 업로드 및 게임 런타임 QA는 미완료. 원본 게임 규칙 및 버전 변경 없음.
+
+## Repository foundation (2026-11-18)
 - 개인 개발용 GitHub 저장소 문서·검증 지침·이슈/PR 양식·CI 기반 마련.
 - 게임 내용이나 v0.3.2 실행 팩 자체의 버전 변경 없음.
 - 테스트 소스와 게임 월드의 GitHub 등록은 별도 확인 필요.

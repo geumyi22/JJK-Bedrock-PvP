@@ -12,7 +12,8 @@
 - `resource_pack/models/entity/*`, `animations/*`, `particles/*`, `sounds/*`, `textures/*`: 연출/모델/사운드/아이콘.
 - `models/simple`, `models/hwb`, `models/fbe`: Blockbench 편집용 자산과 파생 모델.
 - `tests/*.test.mjs`: Node.js 순수/모의 API 테스트.
-- `tools/*`: 파생 파일/뷰어/배포 생성 도구.
+- `tools/import_snapshot.py`, `tools/package_addon.py`: 안전한 소스 등록과 TEST 애드온 패키징.
+- `docs/archive/v0.3.2/`: 이전 전체 원본의 제작/뷰어/월드 생성 도구 및 QA 기록. 역사 보존용이며 원본 전체 ZIP을 별도 풀어 재실행.
 
 ### 책임 분리
 - 게임 진실 값: 서버 측 에너지/쿨타임/능력 상태.
