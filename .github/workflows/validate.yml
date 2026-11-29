@@ -14,45 +14,46 @@ jobs:
   repository:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    outputs:
+      source: ${{ steps.inspect.outputs.source }}
     steps:
-      - name: Check out repository
-        uses: actions/checkout@v4
-      - name: Set up Python
-        uses: actions/setup-python@v5
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
       - name: Verify documentation and source structure
-        run: python tools/check_repo.py
-      - name: Compile Python tools
-        run: python -m compileall -q tools
+        id: inspect
+        shell: bash
+        run: |
+          python tools/check_repo.py
+          python -m compileall -q tools
+          if [[ -f package.json ]]; then
+            echo "source=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "source=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Game source absent; the source-tests job is skipped."
+          fi
 
   source-tests:
+    needs: repository
+    if: needs.repository.outputs.source == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
-      - name: Check out repository
-        uses: actions/checkout@v4
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - name: Check source availability
-        id: source
-        shell: bash
-        run: |
-          if [[ -f package.json && -d behavior_pack/scripts && -d tests ]]; then
-            echo "present=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "::notice::Game source has not yet been imported. Source tests are SKIPPED (not passed)."
-            echo "present=false" >> "$GITHUB_OUTPUT"
-          fi
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
       - name: Parse behavior script modules
-        if: steps.source.outputs.present == 'true'
         shell: bash
         run: |
           while IFS= read -r -d '' file; do
-            node --check "$file"
+            node --check "$file" || exit 1
           done < <(find behavior_pack/scripts -type f -name '*.js' -print0)
       - name: Run Node model and mock tests
-        if: steps.source.outputs.present == 'true'
         run: npm test
+      - name: Package test add-on without world data
+        run: python tools/package_addon.py

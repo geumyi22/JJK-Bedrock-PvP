@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Safely import only curated source from the 0.3.2 Full ZIP. Dry-run by default."""
+"""Import the reviewed 0.3.2 snapshot. Dry-run; never overwrite existing files."""
 from __future__ import annotations
 import argparse
 import hashlib
@@ -8,80 +8,92 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 PREFIX = "JJK_Support_Skills_0.3.2/"
-ARCHIVE_FILES = {
-    "README_KO.md": "docs/archive/README_0.3.2_TEST.md",
-    "docs/QA_REPORT.md": "docs/archive/QA_0.3.2_TEST.md",
-    "docs/SOURCES.md": "docs/archive/SOURCES_0.3.2_TEST.md",
-}
+SHA256 = "8e9e9b6745a8bf95e4d54b1ad4b34442a106bed373e52cfbdd0944ff000ac02f"
+ARCHIVE = "docs/archive/v0.3.2/"
 ROOT_FILES = {"package.json", "requirements-build.txt", "requirements-test.txt"}
-GENERATORS = {
-    "build_hwb_model.py", "build_visuals.py", "build_viewer.py",
-    "check_viewer.py", "package_release.py", "viewer_shell.html",
-}
-MAX_ENTRY = 8 * 1024 * 1024
+ARCHIVE_DOCS = {"QA_REPORT.md", "SOURCES.md", "unit_tests.txt", "assets_checks.json", "assets_check_log.txt", "exact_changes.json", "clean_rebuild.json", "viewer_checks.json", "model_summary.json", "file_hashes_sha256.json"}
+LEGACY_TOOLS = {"build_hwb_model.py", "build_visuals.py", "build_viewer.py", "check_viewer.py", "package_release.py", "viewer_shell.html"}
+TEST_FILES = {"energy_core.test.mjs", "energy_runtime.test.mjs", "support_core.test.mjs", "support_runtime.test.mjs"}
 
 def destination(rel: str) -> str | None:
-    pp = PurePosixPath(rel)
-    if pp.is_absolute() or ".." in pp.parts or not pp.parts:
+    p = PurePosixPath(rel)
+    if p.is_absolute() or ".." in p.parts or "\\" in rel or ":" in rel:
         raise ValueError(f"Unsafe path: {rel}")
-    if rel in ARCHIVE_FILES:
-        return ARCHIVE_FILES[rel]
-    if rel in ROOT_FILES:
+    if rel in ROOT_FILES or rel.startswith(("behavior_pack/", "resource_pack/")):
         return rel
-    if rel.startswith(("behavior_pack/", "resource_pack/", "tests/")):
+    if len(p.parts) == 3 and p.parts[0] == "models" and p.parts[1] in {"simple", "hwb", "fbe"} and (p.suffix in {".bbmodel", ".png"} or p.name == "construction.json"):
         return rel
-    if rel.startswith("tools/") and pp.name in GENERATORS:
+    if len(p.parts) == 2 and p.parts[0] == "tests" and p.name in TEST_FILES:
         return rel
-    if rel.startswith("models/"):
-        if pp.suffix in {".bbmodel", ".png"} or pp.name in {"construction.json"}:
-            return rel
+    if rel == "README_KO.md":
+        return ARCHIVE + rel
+    if len(p.parts) == 2 and ((p.parts[0] == "docs" and p.name in ARCHIVE_DOCS) or (p.parts[0] == "tools" and p.name in LEGACY_TOOLS) or rel == "tests/assets_check.py"):
+        return ARCHIVE + rel
     return None
+
+def checked_path(root: Path, relative: str) -> Path:
+    path = root / relative
+    for part in [path, *path.parents]:
+        if part == root:
+            break
+        if part.is_symlink():
+            raise ValueError(f"Symlink destination refused: {part}")
+        if part != path and part.exists() and not part.is_dir():
+            raise ValueError(f"Non-directory parent refused: {part}")
+    return path
+
+def import_snapshot(archive: Path, root: Path, apply: bool = False) -> int:
+    root = root.resolve()
+    if hashlib.sha256(archive.read_bytes()).hexdigest() != SHA256:
+        raise ValueError("Archive hash differs from reviewed 0.3.2; no files written")
+    records = {}
+    with zipfile.ZipFile(archive) as z:
+        if z.testzip() is not None:
+            raise ValueError("Archive CRC check failed")
+        for info in z.infolist():
+            if info.is_dir() or not info.filename.startswith(PREFIX):
+                continue
+            dest = destination(info.filename[len(PREFIX):])
+            if dest is None:
+                continue
+            if dest.casefold() in {k.casefold() for k in records}:
+                raise ValueError(f"Duplicate destination: {dest}")
+            if info.file_size > 8 * 1024 * 1024 or (info.external_attr >> 16) & 0o170000 == 0o120000:
+                raise ValueError(f"Unsupported ZIP entry: {info.filename}")
+            records[dest] = z.read(info)
+    if (sum(k.startswith("behavior_pack/") for k in records) != 35
+            or sum(k.startswith("resource_pack/") for k in records) != 35
+            or not all(f"tests/{name}" in records for name in TEST_FILES)
+            or not all(any(k.startswith(f"models/{name}/") and k.endswith(".bbmodel") for k in records) for name in ("simple", "hwb", "fbe"))):
+        raise ValueError("Incomplete reviewed source set")
+    pending = []
+    for name, data in records.items():
+        path = checked_path(root, name)
+        if path.exists():
+            if not path.is_file() or path.read_bytes() != data:
+                raise ValueError(f"CONFLICT: {name}; all existing files preserved")
+        else:
+            pending.append((path, data))
+    print(f"Verified snapshot: {len(records)} selected; {len(pending)} new, {len(records)-len(pending)} identical")
+    if not apply:
+        print("DRY RUN: no files written. Use --apply after review.")
+        return len(records)
+    for path, data in pending:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with path.open("xb") as out:
+            out.write(data)
+    print(f"Imported {len(pending)} files; original archive and existing files retained.")
+    return len(records)
 
 def main() -> None:
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("zip", type=Path, help="Original JJK_Support_Skills_0.3.2_Full.zip")
-    p.add_argument("--apply", action="store_true", help="Write new files after review")
+    p.add_argument("zip", type=Path)
+    p.add_argument("--apply", action="store_true")
     args = p.parse_args()
-    if not args.zip.is_file():
-        p.error(f"File not found: {args.zip}")
-    records = []
-    with zipfile.ZipFile(args.zip) as archive:
-        bad = archive.testzip()
-        if bad:
-            raise SystemExit(f"Corrupt ZIP entry: {bad}")
-        for info in archive.infolist():
-            if info.is_dir():
-                continue
-            if not info.filename.startswith(PREFIX):
-                continue
-            target = destination(info.filename[len(PREFIX):])
-            if target is None:
-                continue
-            if info.file_size > MAX_ENTRY:
-                raise SystemExit(f"Too large for safe importer: {info.filename}")
-            contents = archive.read(info)
-            dest = ROOT / target
-            if dest.is_file():
-                if dest.read_bytes() == contents:
-                    records.append((target, "same", contents))
-                    continue
-                raise SystemExit(f"CONFLICT (preserved; manual review required): {dest}")
-            records.append((target, "new", contents))
-        if not records or not any(r[0] == "package.json" for r in records):
-            raise SystemExit("Expected v0.3.2 source files not found in archive; no writes")
-        for name, status, contents in records:
-            print(f"{status.upper():4} {name} sha256:{hashlib.sha256(contents).hexdigest()[:12]}")
-        if not args.apply:
-            print(f"DRY RUN: {len(records)} selected. Rerun with --apply to import safely.")
-            return
-        for name, status, contents in records:
-            if status != "new":
-                continue
-            dest = ROOT / name
-            dest.parent.mkdir(parents=True, exist_ok=True)
-            with dest.open("xb") as out:
-                out.write(contents)
-        print(f"IMPORTED {sum(r[1] == 'new' for r in records)} new files (existing files preserved).")
+    try:
+        import_snapshot(args.zip, ROOT, args.apply)
+    except (OSError, ValueError, zipfile.BadZipFile, AssertionError) as exc:
+        raise SystemExit(str(exc)) from exc
 
 if __name__ == "__main__":
     main()
