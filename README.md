@@ -1,5 +1,14 @@
 # JJK Bedrock PvP
 
+> **🏁 프로젝트 종결 / PROJECT CLOSED — 2026-12-14 (KST)**
+>
+> 소유자의 결정으로 이 프로젝트의 개발·기능 추가·유지보수·신규 배포를 종료합니다. 기존 소스·릴리스·문서·검증 기록은 역사 자료로 보존하며, 아래 로드맵과 미완료 항목은 활성 개발 계획이 아닙니다. 새로운 작업을 예정하지 않습니다.
+>
+> 마지막 0.3.2 TEST 기획·검증 기록을 보존합니다. 실제 게임 소스 등록·정식 Stable·Bedrock 실기기 검증은 완료되지 않았습니다. 별도 라이선스 및 원작 권리 정책은 기존 문서를 따릅니다.
+>
+> Development has ended. Existing source, releases, and documentation remain available as historical records. No further releases or maintenance are planned.
+
+
 **Minecraft Bedrock Edition용 주술회전 테마 PvP 팬 프로젝트**  
 **Unofficial, non-commercial fan-made project — not affiliated with the original rights holders or Mojang/Microsoft.**
 
